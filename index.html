@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>派了个派 · Pi 三消闯关</title>
+<style>
+  button { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#ece4fb; --panel:#ffffff; --panel2:#f4efff; --board:#e3d5fb;
+    --ink:#2a1450; --muted:#6f5b96; --line:#d8c8f5;
+    --purple:#6d28c9; --purple2:#8b3dff; --gold:#f5b921; --gold-ink:#9a6700;
+    --good:#0d9b6c; --bad:#d6455b; --shadow:0 16px 38px rgba(80,35,160,.16);
+    --tile:#fffdf6; --tile-edge:#d9c9a8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#140726; --panel:#22103f; --panel2:#2b1650; --board:#2a1550;
+      --ink:#f4edff; --muted:#b9a6dd; --line:#3d2566;
+      --purple:#a66bff; --purple2:#c09aff; --gold-ink:#ffdf7e;
+      --shadow:0 16px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink); background:var(--bg); min-height:100vh;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:16px 14px 36px}
+
+  /* ---------- header ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand-badge{
+    width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--purple2),var(--purple));color:#fff;
+    font-family:Georgia,"Times New Roman",serif;font-size:27px;font-weight:700;box-shadow:var(--shadow);
+  }
+  h1{font-size:21px;margin:0;line-height:1.15;font-weight:900;letter-spacing:.02em}
+  .brand-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .top-btns{display:flex;gap:8px}
+  .chip-btn{
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;
+    border-radius:12px;padding:8px 13px;font-size:13.5px;font-weight:700;font-family:inherit;
+  }
+  .chip-btn:active{transform:scale(.96)}
+  .chip-btn[aria-pressed="false"]{opacity:.5}
+
+  /* ---------- wallet strip ---------- */
+  .wallet{
+    margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:13px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .wallet-main{display:flex;align-items:center;gap:10px;min-width:0}
+  .bean{
+    width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 34% 28%,#fff3c4,#ffd964 55%,#e8a90c);
+    font-family:Georgia,serif;font-weight:700;font-size:20px;color:#7a4d00;
+    box-shadow:inset 0 0 0 2px rgba(160,105,0,.35),0 4px 10px rgba(245,185,33,.4);
+  }
+  .wallet-num{font-size:25px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+  .wallet-num small{font-size:13px;color:var(--gold-ink);font-weight:800}
+  .wallet-sub{font-size:12px;color:var(--muted)}
+  .wallet-mid{flex:1;min-width:170px}
+  .wallet-mid .rate{font-size:13px;font-weight:800}
+  .wallet-mid .rate b{color:var(--gold-ink)}
+  .ex-bar{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+  .ex-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--purple2),var(--gold));transition:width .4s ease}
+  .ex-note{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .ex-btn{
+    border:none;border-radius:13px;padding:11px 16px;font-family:inherit;font-weight:900;font-size:14.5px;
+    background:var(--panel2);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed;
+  }
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+  @media (min-width:900px){ .layout{grid-template-columns:minmax(0,580px) 1fr;align-items:start} }
+
+  /* ---------- game card ---------- */
+  .game{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:14px 14px 16px}
+  .game-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .level-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .level-tabs button{
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;
+    border-radius:99px;padding:6px 13px;font-size:13.5px;font-weight:800;font-family:inherit;min-height:36px;
+  }
+  .level-tabs button.on{background:var(--purple);border-color:transparent;color:#fff}
+  .level-tabs button:disabled{opacity:.42;cursor:default}
+  .game-stats{display:flex;gap:12px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .game-stats b{color:var(--ink)}
+  .level-name{font-size:16.5px;font-weight:900;margin:12px 2px 0}
+  .level-desc{font-size:13px;color:var(--muted);margin:3px 2px 0;line-height:1.5}
+  .level-desc b{color:var(--gold-ink)}
+
+  .board-wrap{position:relative;margin-top:12px}
+  .board{
+    position:relative;width:100%;border-radius:18px;overflow:hidden;
+    background:
+      radial-gradient(circle, rgba(109,40,201,.14) 1.6px, transparent 1.7px) 0 0/26px 26px,
+      var(--board);
+    border:1px solid var(--line);
+  }
+  @media (prefers-color-scheme: dark){
+    .board{background:radial-gradient(circle, rgba(192,154,255,.16) 1.6px, transparent 1.7px) 0 0/26px 26px, var(--board)}
+  }
+  .tile{
+    position:absolute;border:none;padding:0;cursor:pointer;background:transparent;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:inherit;
+  }
+  .tile-face{
+    position:absolute;inset:2.5%;border-radius:16%;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:0;
+    background:var(--tile);
+    box-shadow:0 3px 0 var(--tile-edge),0 5px 9px rgba(42,20,80,.20),inset 0 0 0 1.5px rgba(160,130,60,.22);
+    transition:filter .15s ease, transform .1s ease;
+  }
+  .tile:active .tile-face{transform:scale(.92)}
+  .tile.covered{cursor:default;pointer-events:none}
+  .tile.covered .tile-face{filter:brightness(.68) saturate(.55)}
+  .tile-icon{width:58%;height:58%;display:grid;place-items:center;pointer-events:none}
+  .tile-icon svg{width:100%;height:100%}
+  .tile-pi{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(22px,6vw,32px);line-height:1;pointer-events:none}
+  .tile-label{font-size:10px;font-weight:700;color:#8a7a55;line-height:1.1;pointer-events:none;transform:scale(.92)}
+  @media (max-width:430px){ .tile-label{display:none} .tile-icon{width:66%;height:66%} }
+
+  .hold-row{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:52px}
+  .hold-label{font-size:12px;color:var(--muted);flex:0 0 auto;line-height:1.35}
+  .hold{display:flex;gap:7px}
+  .hold-slot{
+    width:50px;height:50px;border-radius:13px;border:1.5px dashed var(--line);
+    background:var(--panel2);display:grid;place-items:center;padding:0;cursor:default;font-family:inherit;
+  }
+  button.hold-slot{cursor:pointer;border-style:solid;background:var(--tile);
+    box-shadow:0 3px 0 var(--tile-edge),0 5px 9px rgba(42,20,80,.18)}
+  button.hold-slot:active{transform:scale(.93)}
+  .hold-slot .tile-icon{width:30px;height:30px}
+  .hold-slot .tile-pi{font-size:26px}
+
+  .tray{
+    margin-top:6px;background:linear-gradient(180deg,var(--purple2),var(--purple));
+    border-radius:18px;padding:11px 10px 13px;box-shadow:var(--shadow);
+  }
+  .tray-head{display:flex;justify-content:space-between;color:#fff;font-size:12.5px;font-weight:800;padding:0 3px 8px;opacity:.95}
+  .tray-slots{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .tray-slot{
+    aspect-ratio:1;border-radius:13px;background:rgba(255,255,255,.18);
+    border:1.5px dashed rgba(255,255,255,.45);display:grid;place-items:center;position:relative;
+  }
+  .tray-slot.filled{background:var(--tile);border-style:solid;border-color:rgba(160,130,60,.3);
+    box-shadow:0 3px 0 var(--tile-edge)}
+  .tray-slot .tile-icon{width:64%;height:64%}
+  .tray-slot .tile-pi{font-size:clamp(20px,5.6vw,30px)}
+  .tray-slot.pop{animation:trayPop .28s ease}
+  .tray-slot.eliminating{animation:elimPop .3s ease forwards}
+  @keyframes trayPop{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+  @keyframes elimPop{0%{transform:scale(1)}45%{transform:scale(1.22);background:#fff3c4}100%{transform:scale(.2);opacity:0}}
+  .tray.danger{animation:trayShake .4s ease}
+  @keyframes trayShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  .props{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}
+  .prop{
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;
+    border-radius:15px;padding:10px 6px 9px;font-family:inherit;text-align:center;
+  }
+  .prop:active{transform:scale(.96)}
+  .prop:disabled{opacity:.45;cursor:default}
+  .prop-name{font-weight:900;font-size:15px;display:block}
+  .prop-cost{font-size:12px;color:var(--gold-ink);font-weight:800;display:block;margin-top:2px}
+  .prop-desc{font-size:11px;color:var(--muted);display:block;margin-top:1px}
+
+  .fly{
+    position:fixed;z-index:80;pointer-events:none;border-radius:16%;
+    background:var(--tile);display:grid;place-items:center;
+    box-shadow:0 8px 18px rgba(42,20,80,.35),inset 0 0 0 1.5px rgba(160,130,60,.25);
+    transition:all .24s cubic-bezier(.3,.7,.4,1);
+  }
+  .fly .tile-icon{width:62%;height:62%}
+  .float-text{
+    position:absolute;z-index:30;pointer-events:none;font-weight:900;font-size:21px;color:var(--gold-ink);
+    text-shadow:0 1px 0 #fff,0 3px 10px rgba(0,0,0,.2);transform:translate(-50%,-50%);
+    animation:floatUp 1s ease-out forwards;white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  @media (prefers-color-scheme: dark){ .float-text{text-shadow:0 1px 0 rgba(0,0,0,.6),0 3px 10px rgba(0,0,0,.5)} }
+  @keyframes floatUp{0%{opacity:0;margin-top:8px}20%{opacity:1}100%{opacity:0;margin-top:-54px}}
+
+  /* ---------- side panels ---------- */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:17px 18px}
+  .card h2{font-size:17px;margin:0 0 10px;font-weight:900}
+  .swap{display:flex;align-items:center;gap:10px}
+  .swap-box{
+    flex:1;text-align:center;background:var(--panel2);border:1px solid var(--line);
+    border-radius:16px;padding:13px 6px;
+  }
+  .swap-num{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+  .swap-num .unit{font-size:14px;color:var(--gold-ink)}
+  .swap-label{font-size:12px;color:var(--muted);margin-top:2px}
+  .swap-arrow{font-size:22px;color:var(--purple);font-weight:900;flex:0 0 auto}
+  .card p{font-size:13.5px;line-height:1.7;color:var(--muted);margin:11px 0 0}
+  .card p b{color:var(--ink)}
+  .earn-list{list-style:none;margin:4px 0 0;padding:0}
+  .earn-list li{
+    display:flex;justify-content:space-between;gap:10px;font-size:14px;
+    padding:8px 0;border-bottom:1px solid var(--line);
+  }
+  .earn-list li:last-child{border-bottom:none}
+  .earn-list b{color:var(--gold-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .steps{list-style:none;margin:0;padding:0;counter-reset:step}
+  .steps li{position:relative;padding:7px 0 7px 38px;font-size:14px;line-height:1.55}
+  .steps li::before{
+    counter-increment:step;content:counter(step);
+    position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;
+    display:grid;place-items:center;font-size:13px;font-weight:900;
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+  }
+  .steps li.now::before{background:var(--purple);border-color:transparent;color:#fff}
+  .steps li .tag{font-size:11px;font-weight:900;color:var(--good);margin-left:6px}
+  .steps li small{display:block;color:var(--muted);font-size:12.5px}
+  .warn{
+    margin-top:12px;background:rgba(245,185,33,.14);border:1px solid rgba(245,185,33,.5);
+    border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.65;
+  }
+
+  /* ---------- modal & toast ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:60;background:rgba(20,7,38,.58);
+    display:none;place-items:center;padding:18px;
+  }
+  .overlay.show{display:grid}
+  .modal{
+    background:var(--panel);color:var(--ink);border-radius:24px;max-width:400px;width:100%;
+    padding:26px 22px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.4);
+    animation:modalIn .3s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes modalIn{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal-badge{
+    width:74px;height:74px;margin:0 auto;border-radius:50%;display:grid;place-items:center;
+    font-family:Georgia,serif;font-size:40px;font-weight:700;color:#7a4d00;
+    background:radial-gradient(circle at 34% 28%,#fff3c4,#ffd964 55%,#e8a90c);
+    box-shadow:inset 0 0 0 3px rgba(160,105,0,.35),0 10px 24px rgba(245,185,33,.45);
+  }
+  .modal-badge.lose{background:var(--panel2);color:var(--muted);box-shadow:inset 0 0 0 3px var(--line)}
+  .modal h2{margin:14px 0 6px;font-size:23px;font-weight:900}
+  .modal p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
+  .modal .reward{font-size:19px;font-weight:900;color:var(--gold-ink);margin-top:10px}
+  .modal-btns{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+  .btn-primary{
+    border:none;border-radius:15px;padding:14px;font-family:inherit;font-size:16.5px;font-weight:900;
+    background:linear-gradient(145deg,var(--purple2),var(--purple));color:#fff;cursor:pointer;
+  }
+  .btn-primary:active{transform:scale(.97)}
+  .btn-ghost{
+    border:1px solid var(--line);border-radius:15px;padding:12px;font-family:inherit;
+    font-size:15px;font-weight:800;background:var(--panel2);color:var(--ink);cursor:pointer;
+  }
+  .btn-ghost:disabled{opacity:.45;cursor:default}
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);z-index:90;max-width:min(92vw,440px);
+    background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;text-align:center;
+    padding:13px 20px;border-radius:16px;box-shadow:0 16px 36px rgba(0,0,0,.35);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .foot{margin-top:20px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+  @media (prefers-reduced-motion: reduce){
+    .tray-slot.pop,.tray-slot.eliminating,.tray.danger,.modal{animation:none}
+    .float-text{animation-duration:.01s}
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">π</div>
+      <div>
+        <h1>派了个派</h1>
+        <div class="brand-sub">Pi 生态三消闯关 · 测试版</div>
+      </div>
+    </div>
+    <div class="top-btns">
+      <button class="chip-btn" id="soundBtn" aria-pressed="true">音效开</button>
+      <button class="chip-btn" id="restartBtn">重开本关</button>
+    </div>
+  </div>
+
+  <section class="wallet" aria-label="派豆钱包">
+    <div class="wallet-main">
+      <div class="bean" aria-hidden="true">π</div>
+      <div>
+        <div class="wallet-num"><span id="beanNum">200</span> <small>派豆</small></div>
+        <div class="wallet-sub">累计赚取 <span id="earnedNum">0</span> · 已通关 <span id="clearedNum">0</span> 次</div>
+      </div>
+    </div>
+    <div class="wallet-mid">
+      <div class="rate">兑换预告：<b>1000 派豆 = 1 π</b>　理论额度 <b id="piQuota">0.200 π</b></div>
+      <div class="ex-bar" aria-hidden="true"><div class="ex-fill" id="exFill"></div></div>
+      <div class="ex-note" id="exNote">还差 800 派豆凑满 1 π 额度</div>
+    </div>
+    <button class="ex-btn" id="exBtn" title="点我看开通条件">兑换 Pi · 未开通</button>
+  </section>
+
+  <div class="layout">
+    <section class="game" aria-label="游戏区">
+      <div class="game-head">
+        <div class="level-tabs" id="levelTabs" role="group" aria-label="选关"></div>
+        <div class="game-stats">
+          <span>剩余 <b id="remainNum">0</b> 张</span>
+          <span>用时 <b id="timeNum">0:00</b></span>
+        </div>
+      </div>
+      <div class="level-name" id="levelName">第 1 关 · 新手矿场</div>
+      <p class="level-desc" id="levelDesc"></p>
+
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board" aria-label="牌堆"></div>
+      </div>
+
+      <div class="hold-row">
+        <div class="hold-label">暂存区<br>点牌放回托盘</div>
+        <div class="hold" id="hold"></div>
+      </div>
+
+      <div class="tray" id="tray">
+        <div class="tray-head"><span>托盘 · 集齐 3 张相同自动消除</span><span id="trayCount">0 / 7</span></div>
+        <div class="tray-slots" id="traySlots"></div>
+      </div>
+
+      <div class="props">
+        <button class="prop" id="propUndo">
+          <span class="prop-name">撤销</span>
+          <span class="prop-cost">30 派豆</span>
+          <span class="prop-desc">上一张牌放回去</span>
+        </button>
+        <button class="prop" id="propOut">
+          <span class="prop-name">移出</span>
+          <span class="prop-cost">50 派豆</span>
+          <span class="prop-desc">托盘 3 张进暂存区</span>
+        </button>
+        <button class="prop" id="propShuffle">
+          <span class="prop-name">洗牌</span>
+          <span class="prop-cost">50 派豆</span>
+          <span class="prop-desc">牌堆重新打乱</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="card" aria-label="派豆与 Pi 兑换">
+        <h2>派豆 ⇄ Pi，怎么兑换？</h2>
+        <div class="swap">
+          <div class="swap-box">
+            <div class="swap-num">1000 <span class="unit">派豆</span></div>
+            <div class="swap-label">闯关赚的游戏币</div>
+          </div>
+          <div class="swap-arrow" aria-hidden="true">⇄</div>
+          <div class="swap-box">
+            <div class="swap-num">1 <span class="unit">π</span></div>
+            <div class="swap-label">Pi 原生币</div>
+          </div>
+        </div>
+        <p>设计是<b>双向兑换</b>：闯关赚派豆，攒够 1000 派豆换 1 π；反过来也能用 π 换派豆买道具、复活。派豆就是游戏和 Pi 生态之间的桥。</p>
+        <div class="warn"><b>现在是测试版：</b>派豆只是游戏积分，不是真 Pi，不能提现、不能交易。等游戏接入 Pi 生态、通过官方审核后，才会按官方规则开通兑换。在此之前，<b>不要花钱向任何人买派豆</b>。</div>
+      </section>
+
+      <section class="card" aria-label="派豆怎么赚">
+        <h2>派豆怎么赚</h2>
+        <ul class="earn-list">
+          <li><span>消除一组三张</span><b>+5 派豆</b></li>
+          <li><span>4 秒内连消（连击加倍）</span><b>额外 +5 起</b></li>
+          <li><span>通关第 1 关</span><b>+100 派豆</b></li>
+          <li><span>通关第 2 关「绝望矿洞」</span><b>+1000 派豆</b></li>
+          <li><span>通关第 3 关起</span><b>+800 派豆</b></li>
+        </ul>
+        <p>道具和复活都花派豆：撤销 30、移出 50、洗牌 50、失败复活 80。省着用，攒够 1000 就凑满 1 π 理论额度。</p>
+      </section>
+
+      <section class="card" aria-label="对接 Pi 生态路线">
+        <h2>对接 Pi 生态的路</h2>
+        <ol class="steps">
+          <li class="now">测试版闯关<span class="tag">现在在这里</span><small>先把游戏做得好玩，派豆经济跑通</small></li>
+          <li>注册 Pi 应用<small>在 Pi Browser 里注册 Testnet 应用，拿到应用 ID</small></li>
+          <li>接 Pi SDK<small>玩家用 Pi 账号登录，游戏里能用 Pi 支付买派豆</small></li>
+          <li>审核后开兑换<small>通过 Pi 生态审核，派豆 ⇄ Pi 正式开通</small></li>
+        </ol>
+      </section>
+
+      <section class="card" aria-label="玩法">
+        <h2>玩法</h2>
+        <p style="margin-top:0">点<b>没被压住</b>的牌，它会进托盘；托盘里集齐 <b>3 张相同</b>自动消除。托盘只有 <b>7 格</b>，塞满还没消除就输了。把牌堆全部消完即通关。第 1 关是热身，第 2 关开始才是真本事——跟「羊了个羊」一个套路。</p>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">派豆是游戏积分，不是真 Pi，不能提现或交易。刷新页面会重新开始。</p>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-badge" id="modalBadge">π</div>
+    <h2 id="modalTitle">通关！</h2>
+    <p id="modalText"></p>
+    <div class="reward" id="modalReward"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- tile types ---------------- */
+  function svg(inner){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  }
+  var TYPES = [
+    {id:"pi",     name:"Pi 币",  color:"#c78a06", icon:null},
+    {id:"pick",   name:"金镐头", color:"#d96c1e", icon:svg('<path d="M4 5c5-2.4 11-2.4 16 0-1.8 3-4.4 5-7.6 5.8L20 18.4a2 2 0 0 1-2.8 2.8L9.6 13.6C9.8 10.4 7.6 7.4 4 5z"/>')},
+    {id:"shield", name:"安全圈", color:"#0d9b6c", icon:svg('<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>')},
+    {id:"node",   name:"节点",   color:"#6d28c9", icon:svg('<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01" stroke-width="3"/>')},
+    {id:"phone",  name:"手机",   color:"#2563eb", icon:svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>')},
+    {id:"bolt",   name:"闪电",   color:"#e0a800", icon:svg('<path d="M13 2.5L4.5 13.5H11L9.8 21.5 18.5 10H12z" fill="currentColor" stroke="none"/>')},
+    {id:"wallet", name:"钱包",   color:"#0e9594", icon:svg('<path d="M4 7V6a2 2 0 0 1 2-2h12v3"/><rect x="3" y="7" width="18" height="12" rx="2.5"/><circle cx="16.6" cy="13" r="1.3" fill="currentColor" stroke="none"/>')},
+    {id:"globe",  name:"主网",   color:"#4f46e5", icon:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3z"/>')},
+    {id:"key",    name:"KYC",    color:"#d6455b", icon:svg('<circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2L20 3.5M16.5 7l3 3M14 9.5l2.4 2.4"/>')},
+    {id:"gem",    name:"宝石",   color:"#0891b2", icon:svg('<path d="M6.5 3.5h11L21 8.5 12 20.5 3 8.5z"/><path d="M3 8.5h18M9.5 3.5L8 8.5l4 12 4-12-1.5-5"/>')},
+    {id:"rocket", name:"火箭",   color:"#dc2626", icon:svg('<path d="M12 2.5c2.8 1.9 4.6 5.4 4.6 9.5L12 15.8 7.4 12C7.4 7.9 9.2 4.4 12 2.5z"/><circle cx="12" cy="9" r="1.9"/><path d="M7.6 13.2L5 18l3.6-1.4M16.4 13.2L19 18l-3.6-1.4M12 15.8v3.7"/>')},
+    {id:"cat",    name:"猫咪",   color:"#db2777", icon:svg('<path d="M4.5 5L8 7.6a8.5 8.5 0 0 1 8 0L19.5 5 18.6 10a8 8 0 1 1-13.2 0z"/><circle cx="9" cy="13.5" r=".6" fill="currentColor"/><circle cx="15" cy="13.5" r=".6" fill="currentColor"/><path d="M11 16.4h2l-1 1.2z" fill="currentColor" stroke="none"/>')},
+    {id:"coin",   name:"金币",   color:"#b45309", icon:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2"/>')},
+    {id:"users",  name:"矿工",   color:"#7c3aed", icon:svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 15.2c2.2.3 3.6 1.9 4 4.3"/>')}
+  ];
+  var TYPE_BY_ID = {};
+  TYPES.forEach(function(t){ TYPE_BY_ID[t.id] = t; });
+
+  var LEVELS = [
+    {name:"新手矿场", desc:"热身关：30 张牌，5 种图案。点没被压住的牌，3 张相同消除。通关奖励 <b>+100 派豆</b>。", reward:100, typeCount:5},
+    {name:"绝望矿洞", desc:"地狱关：144 张牌层层叠压，13 种图案，托盘只有 7 格。通关奖励 <b>+1000 派豆</b>，正好凑满 1 π 理论额度。", reward:1000, typeCount:13},
+    {name:"主网深渊", desc:"150 张牌，14 种图案全上。通关奖励 <b>+800 派豆</b>。", reward:800, typeCount:14},
+    {name:"生态之巅", desc:"156 张牌，牌堆最厚的一关。通关奖励 <b>+800 派豆</b>，之后循环挑战。", reward:800, typeCount:14}
+  ];
+  var COST = {undo:30, out:50, shuffle:50, revive:80};
+  var TRAY_MAX = 7;
+
+  /* ---------------- state ---------------- */
+  var S = {
+    beans:200, earned:0, cleared:0,
+    level:1, maxLevel:1,
+    tiles:[], tray:[], hold:[],
+    boardW:14, boardH:14,
+    playing:false, lock:false, soundOn:true,
+    startAt:0, elapsed:0, timerId:null,
+    chain:0, lastElimAt:0, lastPick:null, eliminating:{}
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var boardEl = $("board"), boardWrap = $("boardWrap"), trayEl = $("tray"), toastEl = $("toast");
+  var toastTimer = null;
+
+  function fmt(n){ return Math.floor(n).toLocaleString("zh-CN"); }
+  function shuffleArr(a){
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ---------------- sound ---------------- */
+  var audioCtx = null;
+  function beep(freq, dur, type, vol, delay){
+    if (!S.soundOn) return;
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.05, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur);
+    }catch(e){ /* 无声也能玩 */ }
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------------- level generation ---------------- */
+  // 坐标单位 = 半张牌，牌占 2x2。z 越大越靠上。
+  function layerTiles(list, cols, rows, ox, oy, z){
+    for (var r = 0; r < rows; r++)
+      for (var c = 0; c < cols; c++)
+        list.push({x:ox + c * 2, y:oy + r * 2, z:z});
+  }
+  function makePositions(level){
+    var pos = [];
+    if (level === 1){
+      layerTiles(pos, 5, 4, 2, 1, 0);   // 20
+      layerTiles(pos, 5, 2, 3, 2, 1);   // 10
+      return {pos:pos, w:14, h:10};
+    }
+    layerTiles(pos, 7, 6, 0, 0, 0);     // 42
+    layerTiles(pos, 6, 5, 1, 1, 1);     // 30
+    layerTiles(pos, 6, 5, 0, 1, 2);     // 30
+    layerTiles(pos, 6, 5, 2, 0, 3);     // 30  主堆共 132
+    if (level >= 3){
+      var top = [];
+      layerTiles(top, 6, 2, 1, 3, 4);   // 12 候选顶层
+      shuffleArr(top);
+      var take = (level === 3) ? 6 : 12;
+      pos = pos.concat(top.slice(0, take));
+    }
+    // 底部左右盲盒堆，各 6 张
+    for (var i = 0; i < 6; i++){
+      pos.push({x:0,  y:12, z:10 + i, stack:true});
+      pos.push({x:12, y:12, z:10 + i, stack:true});
+    }
+    return {pos:pos, w:14, h:14};
+  }
+
+  function overlaps(a, b){ return Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2; }
+
+  // 按"可拿取顺序"分块赋图案：每块 9 张 = 3 种图案各 3 张，
+  // 保证至少存在一条能通关的拿法，同时图案分布足够散。
+  function assignTypes(pos, typeCount){
+    var pool = TYPES.slice(0, typeCount).map(function(t){ return t.id; });
+    var remaining = pos.map(function(_, i){ return i; });
+    var order = [];
+    while (remaining.length){
+      var free = remaining.filter(function(i){
+        return !remaining.some(function(j){
+          return j !== i && pos[j].z > pos[i].z && overlaps(pos[i], pos[j]);
+        });
+      });
+      var pick = free[Math.floor(Math.random() * free.length)];
+      order.push(pick);
+      remaining.splice(remaining.indexOf(pick), 1);
+    }
+    var types = new Array(pos.length);
+    var poolOrder = shuffleArr(pool.slice());
+    var poolIdx = 0;
+    function nextType(){
+      if (poolIdx >= poolOrder.length){ poolOrder = shuffleArr(pool.slice()); poolIdx = 0; }
+      return poolOrder[poolIdx++];
+    }
+    var blockSize = (pos.length <= 30) ? 6 : 9;
+    for (var s = 0; s < order.length; s += blockSize){
+      var chunk = order.slice(s, s + blockSize);
+      var kinds = chunk.length / 3;
+      var bag = [];
+      for (var k = 0; k < kinds; k++){
+        var t = nextType();
+        bag.push(t, t, t);
+      }
+      shuffleArr(bag);
+      chunk.forEach(function(posIdx, i){ types[posIdx] = bag[i]; });
+    }
+    return types;
+  }
+
+  function startLevel(level){
+    S.level = level;
+    var cfg = LEVELS[Math.min(level, LEVELS.length) - 1];
+    var made = makePositions(level);
+    var types = assignTypes(made.pos, cfg.typeCount);
+    S.boardW = made.w; S.boardH = made.h;
+    S.tiles = made.pos.map(function(p, i){
+      return {id:i, type:types[i], x:p.x, y:p.y, z:p.z, stack:!!p.stack, state:"board"};
+    });
+    S.tray = []; S.hold = [];
+    S.playing = true; S.lock = false;
+    S.chain = 0; S.lastElimAt = 0; S.lastPick = null; S.eliminating = {};
+    S.startAt = Date.now(); S.elapsed = 0;
+    hideModal();
+    render();
+  }
+
+  /* ---------------- helpers ---------------- */
+  function isCovered(tile){
+    return S.tiles.some(function(o){
+      return o.state === "board" && o.id !== tile.id && o.z > tile.z && overlaps(tile, o);
+    });
+  }
+  function boardCount(){ return S.tiles.filter(function(t){ return t.state === "board"; }).length; }
+  function addBeans(n){
+    S.beans += n;
+    if (n > 0) S.earned += n;
+  }
+  function tileFaceHTML(typeId, withLabel){
+    var t = TYPE_BY_ID[typeId];
+    var inner = t.icon
+      ? '<span class="tile-icon" style="color:' + t.color + '">' + t.icon + '</span>'
+      : '<span class="tile-pi" style="color:' + t.color + '">π</span>';
+    if (withLabel) inner += '<span class="tile-label">' + t.name + '</span>';
+    return inner;
+  }
+
+  /* ---------------- render ---------------- */
+  function render(){
+    // wallet
+    $("beanNum").textContent = fmt(S.beans);
+    $("earnedNum").textContent = fmt(S.earned);
+    $("clearedNum").textContent = fmt(S.cleared);
+    $("piQuota").textContent = (S.beans / 1000).toFixed(3) + " π";
+    $("exFill").style.width = ((S.beans % 1000) / 10) + "%";
+    var lack = 1000 - (S.beans % 1000);
+    $("exNote").textContent = (S.beans >= 1000)
+      ? "已凑满 " + Math.floor(S.beans / 1000) + " π 理论额度，审核开通后可兑"
+      : "还差 " + fmt(lack) + " 派豆凑满 1 π 额度";
+
+    // level tabs
+    var tabs = $("levelTabs");
+    tabs.innerHTML = "";
+    LEVELS.forEach(function(cfg, i){
+      var lv = i + 1;
+      var b = document.createElement("button");
+      b.textContent = "第 " + lv + " 关";
+      b.className = (lv === S.level) ? "on" : "";
+      b.disabled = lv > S.maxLevel;
+      b.title = lv > S.maxLevel ? "通关上一关解锁" : cfg.name;
+      b.addEventListener("click", function(){ startLevel(lv); });
+      tabs.appendChild(b);
+    });
+    var cfg = LEVELS[Math.min(S.level, LEVELS.length) - 1];
+    $("levelName").textContent = "第 " + S.level + " 关 · " + cfg.name;
+    $("levelDesc").innerHTML = cfg.desc;
+    $("remainNum").textContent = boardCount();
+
+    // board
+    boardEl.style.aspectRatio = S.boardW + " / " + S.boardH;
+    boardEl.innerHTML = "";
+    S.tiles.forEach(function(tile){
+      if (tile.state !== "board") return;
+      var covered = isCovered(tile);
+      // 被压住的牌不是按钮：现在点不了，露出后才变成可点按钮
+      var b = document.createElement(covered ? "div" : "button");
+      b.className = "tile" + (covered ? " covered" : "");
+      b.style.left = (tile.x / S.boardW * 100) + "%";
+      b.style.top = (tile.y / S.boardH * 100) + "%";
+      b.style.width = (2 / S.boardW * 100) + "%";
+      b.style.height = (2 / S.boardH * 100) + "%";
+      b.style.zIndex = tile.z + 1;
+      if (tile.stack){
+        var lift = (tile.z - 10) * 1.6;
+        b.style.transform = "translate(" + (-lift) + "px," + (-lift) + "px)";
+      }
+      if (covered) b.setAttribute("aria-hidden", "true");
+      else b.setAttribute("aria-label", TYPE_BY_ID[tile.type].name);
+      b.innerHTML = '<span class="tile-face">' + tileFaceHTML(tile.type, true) + '</span>';
+      if (!covered) b.addEventListener("click", function(){ pickTile(tile, b); });
+      boardEl.appendChild(b);
+    });
+
+    // hold
+    var holdEl = $("hold");
+    holdEl.innerHTML = "";
+    for (var i = 0; i < 3; i++){
+      (function(idx){
+        var tile = S.hold[idx];
+        if (tile){
+          var b = document.createElement("button");
+          b.className = "hold-slot";
+          b.setAttribute("aria-label", "暂存的" + TYPE_BY_ID[tile.type].name + "，点它放回托盘");
+          b.innerHTML = tileFaceHTML(tile.type, false);
+          b.addEventListener("click", function(){ pickFromHold(tile); });
+          holdEl.appendChild(b);
+        } else {
+          var d = document.createElement("div");
+          d.className = "hold-slot";
+          holdEl.appendChild(d);
+        }
+      })(i);
+    }
+
+    // tray
+    var slots = $("traySlots");
+    slots.innerHTML = "";
+    for (var j = 0; j < TRAY_MAX; j++){
+      var tt = S.tray[j];
+      var slot = document.createElement("div");
+      slot.className = "tray-slot" + (tt ? " filled" : "") +
+        (tt && S.eliminating[tt.id] ? " eliminating" : "") +
+        (tt && tt.justIn ? " pop" : "");
+      if (tt) slot.innerHTML = tileFaceHTML(tt.type, false);
+      slots.appendChild(slot);
+    }
+    S.tray.forEach(function(t){ t.justIn = false; });
+    $("trayCount").textContent = S.tray.length + " / " + TRAY_MAX;
+
+    // props
+    $("propUndo").disabled = !S.playing || S.lock || !canUndo() || S.beans < COST.undo;
+    $("propOut").disabled = !S.playing || S.lock || S.hold.length > 0 || S.tray.length === 0 || S.beans < COST.out;
+    $("propShuffle").disabled = !S.playing || S.lock || boardCount() < 6 || S.beans < COST.shuffle;
+  }
+
+  function canUndo(){
+    return !!(S.lastPick && S.tray.indexOf(S.lastPick.tile) !== -1);
+  }
+
+  /* ---------------- core play ---------------- */
+  function flyToTray(fromEl, tile, done){
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var targetIdx = Math.min(S.tray.length, TRAY_MAX - 1);
+    var slotEl = $("traySlots").children[targetIdx];
+    if (reduce || !fromEl || !slotEl){ done(); return; }
+    var r1 = fromEl.getBoundingClientRect(), r2 = slotEl.getBoundingClientRect();
+    var fly = document.createElement("div");
+    fly.className = "fly";
+    fly.innerHTML = tileFaceHTML(tile.type, false);
+    fly.style.left = r1.left + "px"; fly.style.top = r1.top + "px";
+    fly.style.width = r1.width + "px"; fly.style.height = r1.height + "px";
+    document.body.appendChild(fly);
+    requestAnimationFrame(function(){
+      fly.style.left = r2.left + "px"; fly.style.top = r2.top + "px";
+      fly.style.width = r2.width + "px"; fly.style.height = r2.height + "px";
+    });
+    setTimeout(function(){ fly.remove(); done(); }, 250);
+  }
+
+  function insertIntoTray(tile){
+    tile.state = "tray";
+    tile.justIn = true;
+    var lastSame = -1;
+    S.tray.forEach(function(t, i){ if (t.type === tile.type) lastSame = i; });
+    if (lastSame === -1) S.tray.push(tile);
+    else S.tray.splice(lastSame + 1, 0, tile);
+  }
+
+  function pickTile(tile, el){
+    if (!S.playing || S.lock || tile.state !== "board" || isCovered(tile)) return;
+    S.lock = true;
+    beep(620 + Math.random() * 120, 0.06, "sine", 0.04);
+    flyToTray(el, tile, function(){
+      insertIntoTray(tile);
+      S.lastPick = {tile:tile, from:"board"};
+      S.lock = false;
+      afterTrayChange();
+    });
+  }
+
+  function pickFromHold(tile){
+    if (!S.playing || S.lock || tile.state !== "hold") return;
+    if (S.tray.length >= TRAY_MAX){ toast("托盘满了，先消除再放回"); return; }
+    S.hold.splice(S.hold.indexOf(tile), 1);
+    insertIntoTray(tile);
+    S.lastPick = {tile:tile, from:"hold"};
+    beep(560, 0.06, "sine", 0.04);
+    afterTrayChange();
+  }
+
+  function afterTrayChange(){
+    var counts = {};
+    S.tray.forEach(function(t){ counts[t.type] = (counts[t.type] || 0) + 1; });
+    var tripleType = null;
+    Object.keys(counts).forEach(function(k){ if (counts[k] >= 3) tripleType = k; });
+
+    if (tripleType){
+      S.lock = true;
+      S.tray.forEach(function(t){ if (t.type === tripleType) S.eliminating[t.id] = true; });
+      render();
+      setTimeout(function(){
+        S.tray = S.tray.filter(function(t){
+          if (t.type === tripleType){ t.state = "gone"; return false; }
+          return true;
+        });
+        S.eliminating = {};
+        S.lock = false;
+        var now = Date.now();
+        S.chain = (now - S.lastElimAt <= 4000) ? S.chain + 1 : 1;
+        S.lastElimAt = now;
+        var gain = 5 + (S.chain > 1 ? 5 * (S.chain - 1) : 0);
+        addBeans(gain);
+        floatText("+" + gain + " 派豆" + (S.chain > 1 ? " · 连消 x" + S.chain : ""));
+        beep(880, 0.12, "triangle", 0.07);
+        beep(1318, 0.16, "triangle", 0.06, 0.08);
+        if (navigator.vibrate) navigator.vibrate(18);
+        render();
+        checkEnd();
+      }, 300);
+      return;
+    }
+
+    render();
+    checkEnd();
+  }
+
+  function checkEnd(){
+    if (!S.playing) return;
+    if (boardCount() === 0 && S.tray.length === 0 && S.hold.length === 0){
+      winLevel();
+      return;
+    }
+    if (S.tray.length >= TRAY_MAX){
+      loseLevel("托盘 7 格塞满了，还没凑齐三张。");
+      return;
+    }
+    if (boardCount() === 0 && S.hold.length === 0 && S.tray.length > 0){
+      loseLevel("牌堆拿完了，托盘里的牌凑不成三张。");
+    }
+  }
+
+  function floatText(text){
+    var el = document.createElement("div");
+    el.className = "float-text";
+    el.textContent = text;
+    el.style.left = "50%";
+    el.style.top = "38%";
+    boardWrap.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 1050);
+  }
+
+  function timeText(sec){
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function winLevel(){
+    S.playing = false;
+    S.elapsed = Math.floor((Date.now() - S.startAt) / 1000);
+    var cfg = LEVELS[Math.min(S.level, LEVELS.length) - 1];
+    addBeans(cfg.reward);
+    S.cleared += 1;
+    if (S.level < LEVELS.length) S.maxLevel = Math.max(S.maxLevel, S.level + 1);
+    render();
+    beep(659, 0.16, "triangle", 0.08);
+    beep(880, 0.16, "triangle", 0.08, 0.13);
+    beep(1174, 0.26, "triangle", 0.08, 0.26);
+    if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+    var next = S.level < LEVELS.length ? S.level + 1 : 1;
+    var quota = S.beans >= 1000
+      ? "派豆已凑满 " + Math.floor(S.beans / 1000) + " π 理论额度，就等生态审核开通兑换。"
+      : "还差 " + fmt(1000 - (S.beans % 1000)) + " 派豆凑满 1 π 理论额度。";
+    showModal({
+      badge:"π", lose:false,
+      title:"第 " + S.level + " 关通关！",
+      text:"用时 " + timeText(S.elapsed) + "。" + quota,
+      reward:"奖励 +" + fmt(cfg.reward) + " 派豆",
+      buttons:[
+        {label:(S.level < LEVELS.length ? "挑战第 " + next + " 关" : "再来一轮第 1 关"), primary:true,
+         fn:function(){ startLevel(next); }},
+        {label:"重玩本关刷派豆", fn:function(){ startLevel(S.level); }}
+      ]
+    });
+  }
+
+  function loseLevel(reason){
+    S.playing = false;
+    S.elapsed = Math.floor((Date.now() - S.startAt) / 1000);
+    trayEl.classList.remove("danger");
+    void trayEl.offsetWidth;
+    trayEl.classList.add("danger");
+    render();
+    beep(220, 0.28, "sawtooth", 0.035);
+    beep(165, 0.36, "sawtooth", 0.035, 0.16);
+    if (navigator.vibrate) navigator.vibrate(60);
+    var canRevive = S.beans >= COST.revive && S.tray.length >= 3 &&
+      (boardCount() > 0 || S.hold.length > 0);
+    showModal({
+      badge:"π", lose:true,
+      title:"差一点！",
+      text:reason + (S.level === 2 ? "第二关本来就难，全国玩家都卡在这。" : "调整一下拿牌顺序再试。"),
+      reward:"",
+      buttons:[
+        {label:"花 " + COST.revive + " 派豆复活 · 清掉托盘 3 张", primary:true, disabled:!canRevive,
+         fn:revive},
+        {label:"重新挑战本关", fn:function(){ startLevel(S.level); }},
+        {label:"回第 1 关热身", fn:function(){ startLevel(1); }}
+      ]
+    });
+    if (!canRevive && S.tray.length >= 3){
+      toast("派豆不足 " + COST.revive + "，没法复活，回第 1 关攒一点");
+    }
+  }
+
+  function revive(){
+    if (S.beans < COST.revive || S.tray.length < 3) return;
+    addBeans(-COST.revive);
+    var removed = S.tray.splice(0, 3);
+    removed.forEach(function(t){ t.state = "gone"; });
+    S.lastPick = null;
+    S.playing = true;
+    S.startAt = Date.now() - S.elapsed * 1000;
+    hideModal();
+    toast("复活成功，托盘腾出 3 格，继续！");
+    beep(784, 0.14, "triangle", 0.07);
+    beep(1046, 0.18, "triangle", 0.07, 0.1);
+    render();
+    checkEnd();
+  }
+
+  /* ---------------- props ---------------- */
+  function spend(cost, what){
+    if (S.beans < cost){
+      toast("派豆不够，" + what + "要 " + cost + " 派豆，先消除攒一点");
+      beep(180, 0.12, "square", 0.03);
+      return false;
+    }
+    addBeans(-cost);
+    return true;
+  }
+
+  $("propUndo").addEventListener("click", function(){
+    if (!S.playing || S.lock || !canUndo()) return;
+    if (!spend(COST.undo, "撤销")) return;
+    var tile = S.lastPick.tile;
+    S.tray.splice(S.tray.indexOf(tile), 1);
+    if (S.lastPick.from === "hold"){ tile.state = "hold"; S.hold.push(tile); }
+    else tile.state = "board";
+    S.lastPick = null;
+    beep(440, 0.1, "sine", 0.05);
+    render();
+  });
+
+  $("propOut").addEventListener("click", function(){
+    if (!S.playing || S.lock || S.hold.length > 0 || S.tray.length === 0) return;
+    if (!spend(COST.out, "移出")) return;
+    var moved = S.tray.splice(0, Math.min(3, S.tray.length));
+    moved.forEach(function(t){ t.state = "hold"; S.hold.push(t); });
+    S.lastPick = null;
+    beep(523, 0.12, "triangle", 0.06);
+    toast("已移出 " + moved.length + " 张到暂存区");
+    render();
+  });
+
+  $("propShuffle").addEventListener("click", function(){
+    if (!S.playing || S.lock || boardCount() < 6) return;
+    if (!spend(COST.shuffle, "洗牌")) return;
+    var boardTiles = S.tiles.filter(function(t){ return t.state === "board"; });
+    var types = shuffleArr(boardTiles.map(function(t){ return t.type; }));
+    boardTiles.forEach(function(t, i){ t.type = types[i]; });
+    beep(698, 0.1, "triangle", 0.06);
+    beep(932, 0.12, "triangle", 0.06, 0.08);
+    toast("牌堆已打乱，重新找机会");
+    render();
+  });
+
+  /* ---------------- modal ---------------- */
+  function showModal(opts){
+    var badge = $("modalBadge");
+    badge.textContent = opts.badge;
+    badge.className = "modal-badge" + (opts.lose ? " lose" : "");
+    $("modalTitle").textContent = opts.title;
+    $("modalText").textContent = opts.text;
+    $("modalReward").textContent = opts.reward || "";
+    var box = $("modalBtns");
+    box.innerHTML = "";
+    opts.buttons.forEach(function(b){
+      var btn = document.createElement("button");
+      btn.className = b.primary ? "btn-primary" : "btn-ghost";
+      btn.textContent = b.label;
+      btn.disabled = !!b.disabled;
+      btn.addEventListener("click", b.fn);
+      box.appendChild(btn);
+    });
+    $("overlay").classList.add("show");
+  }
+  function hideModal(){ $("overlay").classList.remove("show"); }
+
+  /* ---------------- controls ---------------- */
+  var soundBtn = $("soundBtn");
+  soundBtn.addEventListener("click", function(){
+    S.soundOn = !S.soundOn;
+    soundBtn.textContent = S.soundOn ? "音效开" : "音效关";
+    soundBtn.setAttribute("aria-pressed", String(S.soundOn));
+    if (S.soundOn) beep(880, 0.1, "sine", 0.05);
+  });
+  $("restartBtn").addEventListener("click", function(){
+    startLevel(S.level);
+    toast("第 " + S.level + " 关重新开始");
+  });
+  $("exBtn").addEventListener("click", function(){
+    toast("兑换还没开通：等接入 Pi 生态并通过审核，1000 派豆换 1 π");
+  });
+
+  /* ---------------- timer ---------------- */
+  setInterval(function(){
+    if (S.playing) S.elapsed = Math.floor((Date.now() - S.startAt) / 1000);
+    $("timeNum").textContent = timeText(S.elapsed);
+  }, 500);
+
+  startLevel(1);
+})();
+</script>
+</body>
+</html>
