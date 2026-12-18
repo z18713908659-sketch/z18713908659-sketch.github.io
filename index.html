@@ -275,7 +275,7 @@
     *{transition:none !important}
   }
 </style>
-</head>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script></head>
 <body>
 <div class="wrap">
 
@@ -995,5 +995,5 @@
   startLevel(1);
 })();
 </script>
-</body>
+<script>window.addEventListener('load',async()=>{try{if(window.Pi){Pi.init({version:'2.0',sandbox:true});const auth=await Pi.authenticate(['username'],p=>{});console.log('Pi user',auth.user.username);}}catch(e){console.log('Pi auth',e)}});</script></body>
 </html>
